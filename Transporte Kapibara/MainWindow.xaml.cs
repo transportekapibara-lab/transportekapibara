@@ -4,7 +4,10 @@ using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.Globalization;
 using System.IO;
+using System.IO.Compression;
 using System.Linq;
+using System.Net.Http;
+using System.Reflection;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -89,7 +92,13 @@ namespace Transporte_Kapibara
     {
         private const string UrlDiscord = "https://discord.gg/K2fwUKmQ8D";
         private const string UrlWhatsApp = "https://chat.whatsapp.com/GWSBt10IkUwJebAAEG6DUX";
+        private const string GitHubLatestReleaseApi =
+            "https://api.github.com/repos/transportekapibara-lab/transportekapibara/releases/latest";
+        private const string NombreAssetZip = "Transporte-Kapibara-win-x64.zip";
+        private const string NombreUpdaterExe = "Kapibara.Updater.exe";
+        private const string NombreExePrincipal = "Transporte Kapibara.exe";
 
+        private static readonly HttpClient HttpUpdateClient = CreateHttpClient();
         private static readonly JsonSerializerOptions JsonPrettyOptions = new() { WriteIndented = true };
 
         private readonly List<ConductorRow> _todosConductores = [];
@@ -132,7 +141,6 @@ namespace Transporte_Kapibara
         private string RutaHistorialJson => Path.Combine(_carpetaApp, "historial_cambios.json");
         private string RutaSesionJson => Path.Combine(_carpetaApp, "sesion_staff.json");
         private string RutaAvataresJson => Path.Combine(_carpetaApp, "avatares_usuarios.json");
-        private string RutaUpdateEstadoJson => Path.Combine(_carpetaApp, "update_slnx_state.json");
 
         private record EstadoExtraDto(
             Dictionary<string, string>? Roles,
@@ -141,7 +149,6 @@ namespace Transporte_Kapibara
 
         private record CredencialPinDto(string SaltBase64, string HashBase64);
         private record SesionPersistidaDto(string Usuario, string Rol, DateTime ExpiraUtc);
-        private record UpdateSlnxStateDto(string SolutionPath, string SnapshotHash, DateTime ActualizadoUtc);
 
         public MainWindow()
         {
@@ -173,6 +180,193 @@ namespace Transporte_Kapibara
             ActualizarEstadoBotones();
             AplicarFiltrosYVista();
             RegistrarEventosClipTablas();
+        }
+
+        private static HttpClient CreateHttpClient()
+        {
+            var client = new HttpClient { Timeout = TimeSpan.FromMinutes(5) };
+            client.DefaultRequestHeaders.UserAgent.ParseAdd("TransporteKapibara-Updater/1.0");
+            client.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github+json");
+            return client;
+        }
+
+        private static Version ObtenerVersionLocalApp()
+        {
+            var asmVer = Assembly.GetExecutingAssembly().GetName().Version;
+            if (asmVer != null) return asmVer;
+
+            var exePath = Environment.ProcessPath;
+            if (!string.IsNullOrWhiteSpace(exePath) && File.Exists(exePath))
+            {
+                var fvi = FileVersionInfo.GetVersionInfo(exePath);
+                if (!string.IsNullOrWhiteSpace(fvi.FileVersion) && Version.TryParse(fvi.FileVersion, out var fv))
+                    return fv;
+            }
+            return new Version(1, 0, 0, 0);
+        }
+
+        private static Version? ParsearVersionTag(string? tag)
+        {
+            if (string.IsNullOrWhiteSpace(tag)) return null;
+            string limpio = tag.Trim().TrimStart('v', 'V');
+            int idxGuion = limpio.IndexOf('-');
+            if (idxGuion >= 0) limpio = limpio[..idxGuion];
+
+            if (Version.TryParse(limpio, out var v)) return v;
+            var partes = limpio.Split('.', StringSplitOptions.RemoveEmptyEntries);
+            if (partes.Length == 3 && Version.TryParse($"{limpio}.0", out v)) return v;
+            return null;
+        }
+
+        private static string NormalizarComparacionVersion(Version v) =>
+            $"{Math.Max(0, v.Major)}.{Math.Max(0, v.Minor)}.{Math.Max(0, v.Build)}.{Math.Max(0, v.Revision)}";
+
+        private static int CompararVersiones(Version local, Version remota)
+        {
+            var a = Version.Parse(NormalizarComparacionVersion(local));
+            var b = Version.Parse(NormalizarComparacionVersion(remota));
+            return a.CompareTo(b);
+        }
+
+        private async void BtnActualizarApp_Click(object sender, RoutedEventArgs e)
+        {
+            if (_actualizandoApp) return;
+            _actualizandoApp = true;
+            BtnActualizarApp.IsEnabled = false;
+            PrgActualizacion.Visibility = Visibility.Visible;
+            PrgActualizacion.IsIndeterminate = true;
+            PrgActualizacion.Value = 0;
+            TxtEstadoBarra.Text = "Consultando última versión en GitHub...";
+
+            try
+            {
+                string json = await HttpUpdateClient.GetStringAsync(GitHubLatestReleaseApi);
+                using JsonDocument doc = JsonDocument.Parse(json);
+                JsonElement root = doc.RootElement;
+
+                string tagName = root.TryGetProperty("tag_name", out var tagProp) ? tagProp.GetString() ?? "" : "";
+                Version? versionRemota = ParsearVersionTag(tagName);
+                Version versionLocal = ObtenerVersionLocalApp();
+
+                if (versionRemota == null)
+                    throw new InvalidOperationException($"No se pudo interpretar la versión del release '{tagName}'.");
+
+                if (CompararVersiones(versionLocal, versionRemota) <= 0)
+                {
+                    PrgActualizacion.IsIndeterminate = false;
+                    PrgActualizacion.Value = 100;
+                    await Task.Delay(300);
+                    TxtEstadoBarra.Text = $"Ya tenés la última versión ({versionLocal}).";
+                    MessageBox.Show(
+                        $"Ya estás en la última versión instalada ({versionLocal}).",
+                        "Actualizar",
+                        MessageBoxButton.OK,
+                        MessageBoxImage.Information);
+                    return;
+                }
+
+                string? downloadUrl = null;
+                if (root.TryGetProperty("assets", out var assets) && assets.ValueKind == JsonValueKind.Array)
+                {
+                    foreach (JsonElement asset in assets.EnumerateArray())
+                    {
+                        string nombre = asset.TryGetProperty("name", out var nProp) ? nProp.GetString() ?? "" : "";
+                        if (string.Equals(nombre, NombreAssetZip, StringComparison.OrdinalIgnoreCase))
+                        {
+                            downloadUrl = asset.TryGetProperty("browser_download_url", out var uProp) ? uProp.GetString() : null;
+                            break;
+                        }
+                    }
+                }
+
+                if (string.IsNullOrWhiteSpace(downloadUrl))
+                    throw new InvalidOperationException($"No se encontró '{NombreAssetZip}' en el release {tagName}.");
+
+                string appDir = AppContext.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+                string updaterPath = Path.Combine(appDir, NombreUpdaterExe);
+                string mainExePath = Path.Combine(appDir, NombreExePrincipal);
+
+                if (!File.Exists(updaterPath))
+                    throw new FileNotFoundException($"No se encontró {NombreUpdaterExe} junto a la aplicación.", updaterPath);
+
+                string workDir = Path.Combine(Path.GetTempPath(), "KapibaraUpdate", Guid.NewGuid().ToString("N"));
+                string zipPath = Path.Combine(workDir, NombreAssetZip);
+                string stagedDir = Path.Combine(workDir, "staged");
+                Directory.CreateDirectory(stagedDir);
+
+                TxtEstadoBarra.Text = $"Descargando {tagName} ({NombreAssetZip})...";
+                PrgActualizacion.IsIndeterminate = false;
+                await DescargarArchivoConProgresoAsync(downloadUrl, zipPath);
+
+                TxtEstadoBarra.Text = "Extrayendo actualización...";
+                PrgActualizacion.IsIndeterminate = true;
+                await Task.Run(() => ZipFile.ExtractToDirectory(zipPath, stagedDir, overwriteFiles: true));
+
+                RegistrarCambio($"Inició actualización de {versionLocal} a {tagName} vía {NombreUpdaterExe}");
+                TxtEstadoBarra.Text = "Lanzando actualizador y cerrando aplicación...";
+
+                int pidActual = Environment.ProcessId;
+                string argumentos = $"{pidActual} \"{stagedDir}\" \"{appDir}\" \"{mainExePath}\"";
+
+                var psi = new ProcessStartInfo
+                {
+                    FileName = updaterPath,
+                    Arguments = argumentos,
+                    WorkingDirectory = appDir,
+                    UseShellExecute = true
+                };
+
+                if (Process.Start(psi) == null)
+                    throw new InvalidOperationException($"No se pudo iniciar {NombreUpdaterExe}.");
+
+                Application.Current.Shutdown();
+            }
+            catch (Exception ex)
+            {
+                TxtEstadoBarra.Text = $"Error al actualizar: {ex.Message}";
+                MessageBox.Show(
+                    $"No se pudo completar la actualización:\n{ex.Message}",
+                    "Error de actualización",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Warning);
+            }
+            finally
+            {
+                if (Application.Current != null)
+                {
+                    await Task.Delay(350);
+                    PrgActualizacion.IsIndeterminate = false;
+                    PrgActualizacion.Visibility = Visibility.Collapsed;
+                    PrgActualizacion.Value = 0;
+                    BtnActualizarApp.IsEnabled = true;
+                }
+                _actualizandoApp = false;
+            }
+        }
+
+        private async Task DescargarArchivoConProgresoAsync(string url, string destino)
+        {
+            using HttpResponseMessage resp = await HttpUpdateClient.GetAsync(url, HttpCompletionOption.ResponseHeadersRead);
+            resp.EnsureSuccessStatusCode();
+
+            long? totalBytes = resp.Content.Headers.ContentLength;
+            await using Stream origen = await resp.Content.ReadAsStreamAsync();
+            await using var salida = new FileStream(destino, FileMode.Create, FileAccess.Write, FileShare.None, 81920, useAsync: true);
+
+            byte[] buffer = new byte[81920];
+            long leidos = 0;
+            int n;
+
+            while ((n = await origen.ReadAsync(buffer.AsMemory(0, buffer.Length))) > 0)
+            {
+                await salida.WriteAsync(buffer.AsMemory(0, n));
+                leidos += n;
+
+                if (totalBytes.HasValue && totalBytes.Value > 0)
+                    PrgActualizacion.Value = Math.Clamp((double)leidos * 100.0 / totalBytes.Value, 0, 100);
+            }
+
+            PrgActualizacion.Value = 100;
         }
 
         private void CargarAvataresPersistidos()
@@ -400,154 +594,6 @@ namespace Transporte_Kapibara
             AplicarClipRedondeado(BorderDetalle);
             AplicarClipRedondeado(BorderClasificacion);
             AplicarClipRedondeado(BorderBaneados);
-        }
-
-        private static string? BuscarArchivoSolucionSlnx()
-        {
-            string[] candidatos = ["Transporte Kapibara.slnx", "Transporte_Kapibara.slnx"];
-            var dir = new DirectoryInfo(AppContext.BaseDirectory);
-            for (int i = 0; i < 8 && dir != null; i++, dir = dir.Parent)
-            {
-                foreach (var nombre in candidatos)
-                {
-                    string ruta = Path.Combine(dir.FullName, nombre);
-                    if (File.Exists(ruta))
-                        return ruta;
-                }
-            }
-            return null;
-        }
-
-        private static string CalcularSnapshotSolucion(string rutaSlnx)
-        {
-            string raiz = Path.GetDirectoryName(rutaSlnx) ?? AppContext.BaseDirectory;
-            var archivos = new List<string> { rutaSlnx };
-
-            foreach (var ext in new[] { "*.xaml", "*.cs", "*.csproj" })
-            {
-                try
-                {
-                    archivos.AddRange(Directory.EnumerateFiles(raiz, ext, SearchOption.AllDirectories)
-                        .Where(p => !p.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.OrdinalIgnoreCase)
-                                 && !p.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.OrdinalIgnoreCase)));
-                }
-                catch { }
-            }
-
-            using var sha = SHA256.Create();
-            foreach (var archivo in archivos.Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(p => p))
-            {
-                try
-                {
-                    var info = new FileInfo(archivo);
-                    string meta = $"{archivo}|{info.Length}|{info.LastWriteTimeUtc.Ticks}\n";
-                    byte[] bytes = Encoding.UTF8.GetBytes(meta);
-                    sha.TransformBlock(bytes, 0, bytes.Length, null, 0);
-                }
-                catch { }
-            }
-            sha.TransformFinalBlock([], 0, 0);
-            return Convert.ToHexString(sha.Hash ?? []);
-        }
-
-        private async void BtnActualizarApp_Click(object sender, RoutedEventArgs e)
-        {
-            if (_actualizandoApp) return;
-            _actualizandoApp = true;
-            BtnActualizarApp.IsEnabled = false;
-            PrgActualizacion.Visibility = Visibility.Visible;
-            PrgActualizacion.Value = 15;
-            TxtEstadoBarra.Text = "Buscando Transporte Kapibara.slnx...";
-
-            try
-            {
-                string? slnx = BuscarArchivoSolucionSlnx();
-                if (slnx == null)
-                {
-                    PrgActualizacion.Value = 0;
-                    PrgActualizacion.Visibility = Visibility.Collapsed;
-                    MessageBox.Show("No se encontró Transporte Kapibara.slnx cerca de la aplicación.",
-                        "Actualizar", MessageBoxButton.OK, MessageBoxImage.Information);
-                    TxtEstadoBarra.Text = "No se encontró Transporte Kapibara.slnx.";
-                    return;
-                }
-
-                string hashActual = await Task.Run(() => CalcularSnapshotSolucion(slnx));
-                PrgActualizacion.Value = 45;
-
-                UpdateSlnxStateDto? estadoPrevio = null;
-                if (File.Exists(RutaUpdateEstadoJson))
-                {
-                    try
-                    {
-                        estadoPrevio = JsonSerializer.Deserialize<UpdateSlnxStateDto>(
-                            File.ReadAllText(RutaUpdateEstadoJson, Encoding.UTF8));
-                    }
-                    catch { }
-                }
-
-                if (estadoPrevio != null && string.Equals(estadoPrevio.SnapshotHash, hashActual, StringComparison.Ordinal))
-                {
-                    PrgActualizacion.Value = 100;
-                    await Task.Delay(350);
-                    PrgActualizacion.Visibility = Visibility.Collapsed;
-                    PrgActualizacion.Value = 0;
-                    TxtEstadoBarra.Text = "Sin actualizaciones en Transporte Kapibara.slnx.";
-                    MessageBox.Show("Ya estás en la última versión de Transporte Kapibara.slnx.",
-                        "Actualizar", MessageBoxButton.OK, MessageBoxImage.Information);
-                    return;
-                }
-
-                TxtEstadoBarra.Text = "Modificaciones detectadas en .slnx. Compilando...";
-                PrgActualizacion.Value = 70;
-
-                var (ok, log) = await Task.Run(() =>
-                {
-                    var psi = new ProcessStartInfo("dotnet", $"build \"{slnx}\" -c Release --no-restore")
-                    {
-                        UseShellExecute = false,
-                        CreateNoWindow = true,
-                        RedirectStandardOutput = true,
-                        RedirectStandardError = true
-                    };
-                    using var proc = Process.Start(psi);
-                    if (proc == null) return (false, "No se pudo iniciar dotnet build.");
-                    string salida = proc.StandardOutput.ReadToEnd();
-                    string error = proc.StandardError.ReadToEnd();
-                    proc.WaitForExit();
-                    return (proc.ExitCode == 0, string.IsNullOrWhiteSpace(error) ? salida : error);
-                });
-
-                PrgActualizacion.Value = 100;
-
-                if (ok)
-                {
-                    Directory.CreateDirectory(_carpetaApp);
-                    File.WriteAllText(
-                        RutaUpdateEstadoJson,
-                        JsonSerializer.Serialize(new UpdateSlnxStateDto(slnx, hashActual, DateTime.UtcNow), JsonPrettyOptions),
-                        Encoding.UTF8);
-
-                    RegistrarCambio("Compiló actualización desde Transporte Kapibara.slnx");
-                    TxtEstadoBarra.Text = "Actualización compilada correctamente (reinicia la app para aplicarla).";
-                    MessageBox.Show("Se detectaron cambios y se compiló una nueva versión en Release.\nReinicia Transporte Kapibara para aplicarla.",
-                        "Actualización lista", MessageBoxButton.OK, MessageBoxImage.Information);
-                }
-                else
-                {
-                    TxtEstadoBarra.Text = "Error al compilar cambios de .slnx.";
-                    MessageBox.Show($"No se pudo compilar la actualización:\n{log}",
-                        "Error de actualización", MessageBoxButton.OK, MessageBoxImage.Warning);
-                }
-            }
-            finally
-            {
-                await Task.Delay(500);
-                PrgActualizacion.Visibility = Visibility.Collapsed;
-                PrgActualizacion.Value = 0;
-                BtnActualizarApp.IsEnabled = true;
-                _actualizandoApp = false;
-            }
         }
 
         private void BtnDiscord_Click(object sender, RoutedEventArgs e) =>

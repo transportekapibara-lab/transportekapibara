@@ -1,29 +1,42 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
-  <PropertyGroup>
-    <OutputType>WinExe</OutputType>
-    <TargetFramework>net10.0-windows</TargetFramework>
-    <RootNamespace>Transporte_Kapibara</RootNamespace>
-    <Nullable>enable</Nullable>
-    <ImplicitUsings>enable</ImplicitUsings>
-    <UseWPF>true</UseWPF>
-	  <NoWarn>$(NoWarn);IDE0090;IDE0305</NoWarn>
-  </PropertyGroup>
+	<PropertyGroup>
+		<OutputType>WinExe</OutputType>
+		<TargetFramework>net10.0-windows</TargetFramework>
+		<RootNamespace>Transporte_Kapibara</RootNamespace>
+		<Nullable>enable</Nullable>
+		<ImplicitUsings>enable</ImplicitUsings>
+		<UseWPF>true</UseWPF>
+		<NoWarn>$(NoWarn);IDE0090;IDE0305</NoWarn>
+		<Version>1.0.2</Version>
+		<AssemblyVersion>1.0.2.0</AssemblyVersion>
+		<FileVersion>1.0.2.0</FileVersion>
+		<ApplicationIcon>carpinchito.ico</ApplicationIcon>
+	</PropertyGroup>
 
-  <ItemGroup>
-    <None Remove="carpinchito.ico" />
-    <None Remove="carpinchito.png" />
-    <None Remove="kapibara-login-bg.webp" />
-  </ItemGroup>
+	<ItemGroup>
+		<None Remove="carpinchito.ico" />
+		<None Remove="carpinchito.png" />
+		<None Remove="kapibara-login-bg.webp" />
+	</ItemGroup>
 
-  <ItemGroup>
-    <Resource Include="carpinchito.ico" />
-    <Resource Include="carpinchito.png" />
-    <Resource Include="kapibara-login-bg.webp" />
-  </ItemGroup>
+	<ItemGroup>
+		<Resource Include="carpinchito.ico" />
+		<Resource Include="carpinchito.png" />
+		<Resource Include="kapibara-login-bg.webp" />
+	</ItemGroup>
 
-  <ItemGroup>
-    <Folder Include="Controllers\" />
-  </ItemGroup>
+	<ItemGroup>
+		<Folder Include="Controllers\" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<Content Include="carpinchito.ico">
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+		</Content>
+		<Content Include="carpinchito.png">
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+		</Content>
+	</ItemGroup>
 
 </Project>
