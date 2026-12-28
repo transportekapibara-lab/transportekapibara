@@ -1,0 +1,44 @@
+# Visual Studio / .NET
+.vs/
+*.user
+*.userosscache
+*.suo
+*.sln.docstates
+*.csproj.user
+*.dbmdl
+*.jfm
+*.pgi
+*.publish.xml
+*.publishedpubxml
+[Bb]in/
+[Oo]bj/
+[Dd]ebug/
+[Rr]elease/
+[Pp]ublish*/
+dist/
+publish/
+_ReSharper*/
+*.[Rr]e[Ss]harper
+*.DotSettings.user
+*.nupkg
+*.snupkg
+*.tmp
+*.temp
+*.log
+*.cache
+
+# Datos locales / estado de usuario (no van al repo ni al ZIP)
+avatars/
+avatares_usuarios.json
+ultimo_viajes.csv
+perfiles_trucksbook.json
+roles_baneados.json
+credenciales_staff.json
+historial_cambios.json
+sesion_staff.json
+update_slnx_state.json
+updates/
+
+# OS
+Thumbs.db
+Desktop.ini

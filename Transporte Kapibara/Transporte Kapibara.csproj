@@ -1,0 +1,29 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <RootNamespace>Transporte_Kapibara</RootNamespace>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+	  <NoWarn>$(NoWarn);IDE0090;IDE0305</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Remove="carpinchito.ico" />
+    <None Remove="carpinchito.png" />
+    <None Remove="kapibara-login-bg.webp" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Resource Include="carpinchito.ico" />
+    <Resource Include="carpinchito.png" />
+    <Resource Include="kapibara-login-bg.webp" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Folder Include="Controllers\" />
+  </ItemGroup>
+
+</Project>
