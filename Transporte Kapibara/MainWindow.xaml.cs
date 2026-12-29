@@ -155,6 +155,18 @@ namespace Transporte_Kapibara
         {
             InitializeComponent();
             CargarRecursosVisuales();
+            var txtVersion = new TextBlock
+            {
+                Text = $"Versión {ObtenerVersionLocalApp().ToString(3)}",
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center,
+                Margin = new Thickness(0, 10, 0, 0),
+                FontSize = 12
+            };
+            txtVersion.SetResourceReference(TextBlock.ForegroundProperty, "TextMuted");
+            Grid.SetRow(txtVersion, 4);
+            var barra = (DockPanel)((StackPanel)TxtEstadoBarra.Parent).Parent;
+            ((Grid)barra.Parent).Children.Add(txtVersion);
             CargarPerfilesPersistidos();
             CargarRolesYBaneados();
             CargarCredencialesPin();
