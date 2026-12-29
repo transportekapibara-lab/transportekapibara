@@ -9,8 +9,8 @@
 		<UseWPF>true</UseWPF>
 		<NoWarn>$(NoWarn);IDE0090;IDE0305</NoWarn>
 		<Version>1.0.4</Version>
-		<AssemblyVersion>1.0.5.0</AssemblyVersion>
-		<FileVersion>1.0.5.0</FileVersion>
+		<AssemblyVersion>1.0.6.0</AssemblyVersion>
+		<FileVersion>1.0.6.0</FileVersion>
 		<ApplicationIcon>carpinchito.ico</ApplicationIcon>
 	</PropertyGroup>
 

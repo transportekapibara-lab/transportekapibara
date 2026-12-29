@@ -252,7 +252,7 @@ namespace Transporte_Kapibara
                 if (versionRemota == null)
                     throw new InvalidOperationException($"No se pudo interpretar la versión del release '{tagName}'.");
 
-                if (CompararVersiones(versionLocal, versionRemota) <= 0)
+                if (CompararVersiones(versionLocal, versionRemota) >= 0)
                 {
                     PrgActualizacion.IsIndeterminate = false;
                     PrgActualizacion.Value = 100;
