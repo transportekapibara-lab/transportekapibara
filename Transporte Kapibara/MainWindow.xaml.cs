@@ -33,7 +33,8 @@ namespace Transporte_Kapibara
         public string UltimaRuta { get; set; } = "";
         public string TiempoSinRutear { get; set; } = "";
         public int ViajesCarrera { get; set; }
-        public bool TieneCarrera => ViajesCarrera > 0;
+        public bool MostrarBadgeCarrera { get; set; }
+        public bool TieneCarrera => MostrarBadgeCarrera && ViajesCarrera > 0;
         public string CarreraBadgeTexto => ViajesCarrera > 0 ? $"CARRERA ×{ViajesCarrera}" : "";
         public double MaxVelCarrera { get; set; }
         public string RutaMaxCarrera { get; set; } = "";
@@ -1519,7 +1520,7 @@ namespace Transporte_Kapibara
                     v.Rol = ObtenerRol(v.Nombre);
                     int cant = conteoCarreras.TryGetValue(v.Nombre, out var n) ? n : 0;
                     if (cant == 0 && v.EsCarrera) cant = 1;
-                    v.ConductorTieneCarrera = cant > 0;
+                    v.ConductorTieneCarrera = esCarrera && cant > 0;
                     v.ConductorCarreraBadgeTexto = cant > 0 ? $"CARRERA ×{cant}" : "";
                     _viajesFiltrados.Add(v);
                 }
@@ -1540,6 +1541,7 @@ namespace Transporte_Kapibara
                 foreach (var c in listaCond)
                 {
                     c.Rol = ObtenerRol(c.Conductor);
+                    c.MostrarBadgeCarrera = esCarrera;
                     c.ColumnaDerecha = esCarrera
                         ? (string.IsNullOrWhiteSpace(c.TiempoUltimaCarrera) ? c.TiempoSinRutear : c.TiempoUltimaCarrera)
                         : c.TiempoSinRutear;
@@ -1556,7 +1558,7 @@ namespace Transporte_Kapibara
                         Puesto = puesto++,
                         Conductor = c.Conductor,
                         Rol = c.Rol,
-                        TieneCarrera = c.ViajesCarrera > 0,
+                        TieneCarrera = esCarrera && c.ViajesCarrera > 0,
                         CarreraBadgeTexto = c.ViajesCarrera > 0 ? $"CARRERA ×{c.ViajesCarrera}" : "",
                         Estado = c.Estado,
                         Viajes = c.Viajes,
