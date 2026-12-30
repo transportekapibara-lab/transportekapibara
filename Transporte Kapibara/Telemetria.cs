@@ -38,8 +38,7 @@ namespace Transporte_Kapibara
 
         private sealed class TeleTarjeta
         {
-            public readonly StackPanel Columna = new() { Margin = new Thickness(10), Width = 400 };
-            public readonly ComboBox Combo = new() { Margin = new Thickness(0, 4, 0, 14), IsEditable = true };
+            public readonly StackPanel Columna = new() { Margin = new Thickness(8), Width = 360 };
             private readonly TextBlock _nombre, _id, _camion, _viaje, _km, _velocidad, _maxima, _aviso, _estadoTexto;
             private readonly Border _estado;
             private readonly StackPanel _detalle = new();
@@ -54,10 +53,8 @@ namespace Transporte_Kapibara
             };
             private string? _rutaAvatar;
 
-            public TeleTarjeta(string titulo)
+            public TeleTarjeta()
             {
-                TeleTexto(Columna, 12, "#94A3B8").Text = titulo;
-                Columna.Children.Add(Combo);
                 var cuerpo = new StackPanel();
                 Columna.Children.Add(new Border
                 {
@@ -140,16 +137,16 @@ namespace Transporte_Kapibara
             var http = new HttpClient { Timeout = TimeSpan.FromSeconds(8) };
             http.DefaultRequestHeaders.Add("apikey", TeleClave);
 
-            TeleTarjeta[] tarjetas = [new("Elegí tu nombre (queda guardado):"), new("Buscar conductor:"), new("Buscar conductor:")];
-            string[] archivos = [
-                Path.Combine(_carpetaApp, "telemetria_usuario.txt"),
-                Path.Combine(_carpetaApp, "telemetria_buscar2.txt"),
-                Path.Combine(_carpetaApp, "telemetria_buscar3.txt")];
-            string[] elegidos = archivos.Select(a => File.Exists(a) ? File.ReadAllText(a) : "").ToArray();
+            // El nombre propio sale de la sesión (o del último elegido antes)
+            string archivo = Path.Combine(_carpetaApp, "telemetria_usuario.txt");
+            string[] elegidos = [File.Exists(archivo) ? File.ReadAllText(archivo) : ""];
+            var tarjetas = new Dictionary<string, TeleTarjeta>(StringComparer.OrdinalIgnoreCase);
+            var fila = new WrapPanel { HorizontalAlignment = HorizontalAlignment.Center };
             var online = new Dictionary<string, TeleDatos>(StringComparer.OrdinalIgnoreCase);
             TeleDatos? propio = null;
             double maxima = 0;
             string viajeActual = "";
+            string orden = "";
 
             TeleDatos? LeerJuego()
             {
@@ -181,33 +178,40 @@ namespace Transporte_Kapibara
 
             void Pintar()
             {
-                for (int i = 0; i < tarjetas.Length; i++)
+                if (_sesionActiva && elegidos[0] != _usuarioSesion)
                 {
-                    string n = elegidos[i];
-                    // Foto guardada en esta PC; si no hay, el carpinchito
-                    tarjetas[i].Foto(_avataresGuardados.TryGetValue(n, out var foto) && File.Exists(foto)
+                    elegidos[0] = _usuarioSesion;
+                    Directory.CreateDirectory(_carpetaApp);
+                    File.WriteAllText(archivo, _usuarioSesion);
+                }
+
+                // Incluye a los que se agreguen al importar un CSV; conectados primero
+                var nombres = _todosConductores.Select(c => c.Conductor)
+                    .Distinct(StringComparer.OrdinalIgnoreCase)
+                    .OrderByDescending(n => Estado(n) != null).ThenBy(n => n).ToList();
+                string nuevoOrden = string.Join("|", nombres);
+                if (nuevoOrden != orden)
+                {
+                    orden = nuevoOrden;
+                    fila.Children.Clear();
+                    foreach (var n in nombres)
+                    {
+                        if (!tarjetas.ContainsKey(n)) tarjetas[n] = new TeleTarjeta();
+                        fila.Children.Add(tarjetas[n].Columna);
+                    }
+                }
+
+                foreach (var n in nombres)
+                {
+                    tarjetas[n].Foto(_avataresGuardados.TryGetValue(n, out var foto) && File.Exists(foto)
                         ? foto
                         : Path.Combine(AppContext.BaseDirectory, "carpinchito.png"));
-                    if (n == "") tarjetas[i].Mostrar("Sin elegir", "-", null);
-                    else tarjetas[i].Mostrar(n, ObtenerPerfil(n), i == 0 ? propio : online.GetValueOrDefault(n));
+                    tarjetas[n].Mostrar(n, ObtenerPerfil(n), Estado(n));
                 }
             }
 
-            var fila = new WrapPanel { HorizontalAlignment = HorizontalAlignment.Center };
-            for (int i = 0; i < tarjetas.Length; i++)
-            {
-                int indice = i;
-                var combo = tarjetas[i].Combo;
-                combo.SelectionChanged += (_, _) =>
-                {
-                    if (combo.SelectedItem is not string n) return;
-                    elegidos[indice] = n;
-                    Directory.CreateDirectory(_carpetaApp);
-                    File.WriteAllText(archivos[indice], n);
-                    Pintar();
-                };
-                fila.Children.Add(tarjetas[i].Columna);
-            }
+            TeleDatos? Estado(string n) =>
+                n.Equals(elegidos[0], StringComparison.OrdinalIgnoreCase) && propio != null ? propio : online.GetValueOrDefault(n);
 
             var barra = new DockPanel { Margin = new Thickness(10) };
             var actualizar = new Button { Content = "⟳ Actualizar", Style = BtnTabBaneados.Style };
@@ -244,7 +248,9 @@ namespace Transporte_Kapibara
                     foreach (var d in filas)
                         if (d.Actualizado is { } hora && ahora - hora < TimeSpan.FromSeconds(20))
                             online[d.Nombre] = d;
-                    estadoOnline.Text = $"Online OK · {online.Count} conectado(s)";
+                    estadoOnline.Text = online.Count == 0
+                        ? "Online OK · nadie conectado"
+                        : $"En línea ({online.Count}): {string.Join(", ", online.Keys)}";
                 }
                 catch (Exception ex)
                 {
@@ -257,13 +263,6 @@ namespace Transporte_Kapibara
 
             void CargarNombres()
             {
-                var nombres = _todosConductores.Select(c => c.Conductor).OrderBy(n => n).ToList();
-                for (int i = 0; i < tarjetas.Length; i++)
-                {
-                    string guardado = elegidos[i];
-                    tarjetas[i].Combo.ItemsSource = nombres;
-                    tarjetas[i].Combo.SelectedItem = guardado;
-                }
                 Pintar();
                 Sincronizar();
             }

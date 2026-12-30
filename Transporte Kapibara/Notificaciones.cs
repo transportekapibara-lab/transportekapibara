@@ -19,10 +19,12 @@ namespace Transporte_Kapibara
 
         private void AgregarNotificaciones()
         {
-            var boton = new Button { Content = "Notificaciones", Style = BtnTabBaneados.Style, Margin = new Thickness(10, 0, 0, 0) };
+            AgregarMejoras();
+            BadgeHeaderRol.Visibility = Visibility.Collapsed; // sin rol junto al nombre
+            var boton = new Button { Content = "🔔 Notificaciones", Style = BtnTabBaneados.Style, Margin = new Thickness(10, 0, 0, 0) };
             ((Panel)BtnMiPerfil.Parent).Children.Add(boton);
 
-            var cuerpo = new StackPanel { Width = 340, Margin = new Thickness(16) };
+            var cuerpo = new StackPanel { Width = 380, Margin = new Thickness(16) };
             var popup = new Popup
             {
                 PlacementTarget = boton,
@@ -40,7 +42,7 @@ namespace Transporte_Kapibara
                     Child = cuerpo
                 }
             };
-            TeleTexto(cuerpo, 17).Text = "Notificaciones";
+            TeleTexto(cuerpo, 19).Text = "🔔 Notificaciones";
             var lista = new StackPanel();
             cuerpo.Children.Add(new ScrollViewer { Content = lista, MaxHeight = 280, VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
 
@@ -75,7 +77,8 @@ namespace Transporte_Kapibara
             var avisos = new List<Noticia>();
             Noticia? version = null;
 
-            List<Noticia> Todas() => (version != null ? new[] { version } : []).Concat(avisos).ToList();
+            List<Noticia> Todas() => (version != null ? new[] { version } : []).Concat(avisos)
+                .Where(n => !vistas.Contains("x:" + n.Id)).ToList();
 
             void Pintar()
             {
@@ -87,10 +90,56 @@ namespace Transporte_Kapibara
                     File.WriteAllLines(archivo, vistas);
                 }
                 int nuevas = todas.Count(n => !vistas.Contains(n.Id));
-                boton.Content = nuevas > 0 ? $"Notificaciones ({nuevas})" : "Notificaciones";
+                boton.Content = nuevas > 0 ? $"🔔 Notificaciones ({nuevas})" : "🔔 Notificaciones";
                 lista.Children.Clear();
                 if (todas.Count == 0) TeleTexto(lista, 13, "#94A3B8").Text = "No hay novedades.";
-                foreach (var n in todas) TeleTexto(lista, 13).Text = "• " + n.Texto;
+                foreach (var n in todas)
+                {
+                    var caja = new StackPanel();
+                    bool esVersion = n.Id.StartsWith("v:");
+                    TeleTexto(caja, 11, esVersion ? "#4ADE80" : "#38BDF8").Text = esVersion ? "ACTUALIZACIÓN" : "AVISO DEL STAFF";
+                    TeleTexto(caja, 13).Text = n.Texto;
+                    var acciones = new WrapPanel { HorizontalAlignment = HorizontalAlignment.Right };
+                    var ocultar = new Button { Content = "Quitar", Style = BtnTabBaneados.Style };
+                    ocultar.Click += (_, _) =>
+                    {
+                        vistas.Add("x:" + n.Id); // oculta solo en esta PC
+                        Directory.CreateDirectory(_carpetaApp);
+                        File.WriteAllLines(archivo, vistas);
+                        Pintar();
+                    };
+                    acciones.Children.Add(ocultar);
+                    if (!esVersion && _teleSesion.Token != "")
+                    {
+                        var borrar = new Button { Content = "Eliminar para todos", Style = BtnTabBaneados.Style, Margin = new Thickness(8, 0, 0, 0) };
+                        borrar.Click += async (_, _) =>
+                        {
+                            try
+                            {
+                                string hecho = await TeleEnviar(base_, HttpMethod.Delete, $"/rest/v1/avisos?id=eq.{n.Id[2..]}",
+                                    token: _teleSesion.Token, prefer: "return=representation");
+                                if (hecho.Trim() != "[]") await BuscarAvisos();
+                            }
+                            catch (Exception ex)
+                            {
+                                error.Text = $"No se pudo eliminar: {ex.Message}";
+                                error.Visibility = Visibility.Visible;
+                            }
+                        };
+                        acciones.Children.Add(borrar);
+                    }
+                    caja.Children.Add(acciones);
+                    lista.Children.Add(new Border
+                    {
+                        Child = caja,
+                        Background = TeleColor("#0C1322"),
+                        CornerRadius = new CornerRadius(8),
+                        BorderBrush = TeleColor(esVersion ? "#166534" : "#1D4ED8"),
+                        BorderThickness = new Thickness(3, 0, 0, 0),
+                        Padding = new Thickness(12, 8, 12, 8),
+                        Margin = new Thickness(0, 6, 0, 0)
+                    });
+                }
             }
 
             // Cada novedad muestra un aviso emergente una sola vez

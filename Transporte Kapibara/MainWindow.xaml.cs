@@ -537,11 +537,11 @@ namespace Transporte_Kapibara
                 string baseSanitizado = SanitizarNombreArchivo(_usuarioSesion);
                 foreach (var f in Directory.EnumerateFiles(CarpetaAvatares, $"{baseSanitizado}.*"))
                 {
-                    try { File.Delete(f); } catch { }
+                    if (!f.Equals(dlg.FileName, StringComparison.OrdinalIgnoreCase)) try { File.Delete(f); } catch { }
                 }
 
                 string destino = Path.Combine(CarpetaAvatares, $"{baseSanitizado}{ext}");
-                File.Copy(dlg.FileName, destino, overwrite: true);
+                if (!destino.Equals(dlg.FileName, StringComparison.OrdinalIgnoreCase)) File.Copy(dlg.FileName, destino, true);
                 _avataresGuardados[_usuarioSesion] = destino;
                 GuardarAvataresPersistidos();
 
@@ -666,7 +666,7 @@ namespace Transporte_Kapibara
                 if (DateTime.UtcNow > dto.ExpiraUtc) return false;
 
                 string rolActual = ObtenerRol(dto.Usuario);
-                if (!EsRolStaff(rolActual)) return false;
+                if (!PuedeEntrar(rolActual)) return false;
 
                 _usuarioSesion = dto.Usuario;
                 _rolSesion = rolActual;
@@ -986,7 +986,7 @@ namespace Transporte_Kapibara
                 _ => "#34D399"
             }));
 
-            bool esStaff = EsRolStaff(rol);
+            bool esStaff = PuedeEntrar(rol);
             bool tienePin = !string.IsNullOrEmpty(usuario) && _credencialesPin.ContainsKey(usuario);
 
             LimpiarCamposPin();
@@ -1100,8 +1100,14 @@ namespace Transporte_Kapibara
             string usuario = ResolverUsuarioStaff(TxtLoginUsuario.Text);
             if (string.IsNullOrWhiteSpace(usuario)) usuario = "Invitado";
             string rol = ObtenerRol(usuario);
+            if (EsRolStaff(rol) && _teleSesion.Token == "")
+            {
+                MessageBox.Show("Para entrar como staff, primero iniciá sesión en Telemetría → Staff online.",
+                    "Acceso restringido", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
 
-            if (!EsRolStaff(rol))
+            if (!PuedeEntrar(rol))
             {
                 MessageBox.Show($"Acceso denegado: {rol} no puede iniciar sesión en gestión.", "Login", MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
