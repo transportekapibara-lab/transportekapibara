@@ -8,9 +8,9 @@
 		<ImplicitUsings>enable</ImplicitUsings>
 		<UseWPF>true</UseWPF>
 		<NoWarn>$(NoWarn);IDE0090;IDE0305</NoWarn>
-		<Version>1.0.10</Version>
-		<AssemblyVersion>1.0.10.0</AssemblyVersion>
-		<FileVersion>1.0.10.0</FileVersion>
+		<Version>1.0.11</Version>
+		<AssemblyVersion>1.0.11.0</AssemblyVersion>
+		<FileVersion>1.0.11.0</FileVersion>
 		<ApplicationIcon>carpinchito.ico</ApplicationIcon>
 	</PropertyGroup>
 

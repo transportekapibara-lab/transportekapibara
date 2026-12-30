@@ -20,6 +20,7 @@ namespace Transporte_Kapibara
         private void AgregarNotificaciones()
         {
             AgregarMejoras();
+            Dispatcher.BeginInvoke(new Action(AgregarPanelNuevo)); // después de crear el resto
             BadgeHeaderRol.Visibility = Visibility.Collapsed; // sin rol junto al nombre
             var boton = new Button { Content = "🔔 Notificaciones", Style = BtnTabBaneados.Style, Margin = new Thickness(10, 0, 0, 0) };
             ((Panel)BtnMiPerfil.Parent).Children.Add(boton);

@@ -27,13 +27,10 @@ namespace Transporte_Kapibara
 
         private void AgregarMejoras()
         {
-            // Arriba, a la izquierda de TODOS / CARRERA
-            var barra = (Panel)BtnFiltroTodos.Parent;
-            var reportar = new Button { Content = "Reportar error", Style = BtnTabBaneados.Style, Margin = new Thickness(0, 0, 8, 0) };
-            var minimizar = new Button { Content = "Minimizar", Style = BtnTabBaneados.Style, Margin = new Thickness(0, 0, 16, 0) };
-            barra.Children.Insert(0, reportar);
-            barra.Children.Insert(1, minimizar);
-            minimizar.Click += (_, _) => WindowState = WindowState.Minimized;
+            // Reportar error va abajo, junto a Actualizar
+            var barra = (Panel)BtnActualizarApp.Parent;
+            var reportar = new Button { Content = "Reportar error", Style = BtnTabBaneados.Style, Margin = new Thickness(8, 0, 0, 0) };
+            barra.Children.Insert(barra.Children.IndexOf(BtnActualizarApp) + 1, reportar);
 
             var cuerpo = new StackPanel { Width = 460, Margin = new Thickness(20) };
             var popup = new Popup
@@ -42,7 +39,7 @@ namespace Transporte_Kapibara
                 Placement = PlacementMode.Bottom,
                 StaysOpen = false,
                 AllowsTransparency = true,
-                VerticalOffset = 10,
+                VerticalOffset = 8,
                 Child = new Border
                 {
                     Background = TeleColor("#111B30"),

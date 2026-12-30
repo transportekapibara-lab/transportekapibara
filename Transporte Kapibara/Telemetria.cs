@@ -142,7 +142,7 @@ namespace Transporte_Kapibara
             string[] elegidos = [File.Exists(archivo) ? File.ReadAllText(archivo) : ""];
             var tarjetas = new Dictionary<string, TeleTarjeta>(StringComparer.OrdinalIgnoreCase);
             var fila = new WrapPanel { HorizontalAlignment = HorizontalAlignment.Center };
-            var online = new Dictionary<string, TeleDatos>(StringComparer.OrdinalIgnoreCase);
+            var online = _teleOnline;
             TeleDatos? propio = null;
             double maxima = 0;
             string viajeActual = "";
