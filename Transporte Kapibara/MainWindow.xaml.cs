@@ -154,7 +154,9 @@ namespace Transporte_Kapibara
         public MainWindow()
         {
             InitializeComponent();
+            AgregarBotonTelemetria();
             CargarRecursosVisuales();
+            AgregarNotificaciones();
             var txtVersion = new TextBlock
             {
                 Text = $"Versión {ObtenerVersionLocalApp().ToString(3)}",
