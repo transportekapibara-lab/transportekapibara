@@ -152,12 +152,12 @@
             <Setter Property="Margin" Value="8,0,0,0"/>
             <Setter Property="VerticalAlignment" Value="Center"/>
             <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="Background" Value="#0E2A22"/>
-            <Setter Property="BorderBrush" Value="#1B6B52"/>
+            <Setter Property="Background" Value="#37598a"/>
+            <Setter Property="BorderBrush" Value="#4a86db"/>
             <Style.Triggers>
                 <DataTrigger Binding="{Binding Rol}" Value="EMPLEADO">
-                    <Setter Property="Background" Value="#0E2A22"/>
-                    <Setter Property="BorderBrush" Value="#1B6B52"/>
+                    <Setter Property="Background" Value="#37598a"/>
+                    <Setter Property="BorderBrush" Value="#4a86db"/>
                 </DataTrigger>
                 <DataTrigger Binding="{Binding Rol}" Value="EX-EMPLEADO">
                     <Setter Property="Background" Value="#3D1012"/>
@@ -168,16 +168,16 @@
                     <Setter Property="BorderBrush" Value="#882227"/>
                 </DataTrigger>
                 <DataTrigger Binding="{Binding Rol}" Value="MODERADOR">
-                    <Setter Property="Background" Value="#21183D"/>
-                    <Setter Property="BorderBrush" Value="#5B3FA6"/>
+                    <Setter Property="Background" Value="#3c8048"/>
+                    <Setter Property="BorderBrush" Value="#4adb64"/>
                 </DataTrigger>
                 <DataTrigger Binding="{Binding Rol}" Value="ADMIN">
                     <Setter Property="Background" Value="#5A151B"/>
                     <Setter Property="BorderBrush" Value="#B92B38"/>
                 </DataTrigger>
                 <DataTrigger Binding="{Binding Rol}" Value="ADMIN / CREADOR">
-                    <Setter Property="Background" Value="#5A151B"/>
-                    <Setter Property="BorderBrush" Value="#B92B38"/>
+                    <Setter Property="Background" Value="#21183D"/>
+                    <Setter Property="BorderBrush" Value="#5B3FA6"/>
                 </DataTrigger>
             </Style.Triggers>
         </Style>
@@ -189,11 +189,11 @@
             <Setter Property="Margin" Value="0,0,5,0"/>
             <Setter Property="VerticalAlignment" Value="Center"/>
             <Setter Property="Data" Value="{StaticResource FaUserGeometry}"/>
-            <Setter Property="Fill" Value="#34D399"/>
+            <Setter Property="Fill" Value="#4c829a"/>
             <Style.Triggers>
                 <DataTrigger Binding="{Binding Rol}" Value="EMPLEADO">
                     <Setter Property="Data" Value="{StaticResource FaUserGeometry}"/>
-                    <Setter Property="Fill" Value="#34D399"/>
+                    <Setter Property="Fill" Value="#4c829a"/>
                 </DataTrigger>
                 <DataTrigger Binding="{Binding Rol}" Value="EX-EMPLEADO">
                     <Setter Property="Data" Value="{StaticResource FaBanGeometry}"/>
@@ -222,10 +222,10 @@
             <Setter Property="FontSize" Value="10"/>
             <Setter Property="FontWeight" Value="Bold"/>
             <Setter Property="VerticalAlignment" Value="Center"/>
-            <Setter Property="Foreground" Value="#34D399"/>
+            <Setter Property="Foreground" Value="#a7d9f4"/>
             <Style.Triggers>
                 <DataTrigger Binding="{Binding Rol}" Value="EMPLEADO">
-                    <Setter Property="Foreground" Value="#34D399"/>
+                    <Setter Property="Foreground" Value="#a7d9f4"/>
                 </DataTrigger>
                 <DataTrigger Binding="{Binding Rol}" Value="EX-EMPLEADO">
                     <Setter Property="Foreground" Value="#F87171"/>
@@ -234,13 +234,13 @@
                     <Setter Property="Foreground" Value="#F87171"/>
                 </DataTrigger>
                 <DataTrigger Binding="{Binding Rol}" Value="MODERADOR">
-                    <Setter Property="Foreground" Value="#C4B5FD"/>
+                    <Setter Property="Foreground" Value="#b7eeb1"/>
                 </DataTrigger>
                 <DataTrigger Binding="{Binding Rol}" Value="ADMIN">
                     <Setter Property="Foreground" Value="#FCA5A5"/>
                 </DataTrigger>
                 <DataTrigger Binding="{Binding Rol}" Value="ADMIN / CREADOR">
-                    <Setter Property="Foreground" Value="#FCA5A5"/>
+                    <Setter Property="Foreground" Value="#C4B5FD"/>
                 </DataTrigger>
             </Style.Triggers>
         </Style>

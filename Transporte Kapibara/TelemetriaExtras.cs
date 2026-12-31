@@ -138,7 +138,7 @@ namespace Transporte_Kapibara
             correo.TextChanged += (_, _) => ayudaCorreo.Visibility = correo.Text == "" ? Visibility.Visible : Visibility.Collapsed;
             clave.PasswordChanged += (_, _) => ayudaClave.Visibility = clave.Password == "" ? Visibility.Visible : Visibility.Collapsed;
 
-            var recordar = new CheckBox { Content = "Recordar sesión en esta PC", Foreground = TeleColor("#FFFFFF"), Margin = new Thickness(0, 12, 0, 12) };
+            var recordar = new CheckBox { Content = "Recordar sesión en esta PC", IsChecked = true, Foreground = TeleColor("#FFFFFF"), Margin = new Thickness(0, 12, 0, 12) };
             var entrar = new Button { Content = "Iniciar sesión", Style = BtnTabBaneados.Style };
             formulario.Children.Add(recordar);
             formulario.Children.Add(entrar);

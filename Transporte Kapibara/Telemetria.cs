@@ -147,6 +147,7 @@ namespace Transporte_Kapibara
             double maxima = 0;
             string viajeActual = "";
             string orden = "";
+            string motivo = "";
 
             TeleDatos? LeerJuego()
             {
@@ -154,7 +155,9 @@ namespace Transporte_Kapibara
                 {
                     using var mapa = MemoryMappedFile.OpenExisting(@"Local\SCSTelemetry", MemoryMappedFileRights.Read);
                     using var v = mapa.CreateViewAccessor(0, 0, MemoryMappedFileAccess.Read);
-                    if (!v.ReadBoolean(0) || v.ReadUInt32(40) < 10) return null;
+                    if (!v.ReadBoolean(0)) { motivo = "el juego está abierto pero la telemetría no está activa"; return null; }
+                    if (v.ReadUInt32(40) < 10) { motivo = "scs-telemetry.dll es una versión vieja"; return null; }
+                    motivo = elegidos[0] == "" ? "iniciá sesión con tu usuario para que te vean" : "juego detectado, enviando datos";
 
                     string Leer(int posicion)
                     {
@@ -173,7 +176,8 @@ namespace Transporte_Kapibara
                     return new TeleDatos(elegidos[0], $"{Leer(2364)} {Leer(2492)}", origen, destino,
                         enViaje ? Leer(2620) : "", (int)(v.ReadSingle(1060) / 1000), (int)kmh, (int)maxima);
                 }
-                catch (FileNotFoundException) { return null; }
+                catch (FileNotFoundException) { motivo = "no se detecta el juego o falta scs-telemetry.dll"; return null; }
+                catch (Exception ex) { motivo = $"no se pudo leer el juego: {ex.Message}"; return null; } // p. ej. juego como administrador
             }
 
             void Pintar()
@@ -258,6 +262,7 @@ namespace Transporte_Kapibara
                     estadoOnline.Text = $"Sin conexión online: {ex.Message}";
                 }
                 finally { ocupado = false; }
+                estadoOnline.Text += $"  ·  Tu PC: {motivo}";
                 Pintar();
             }
 
