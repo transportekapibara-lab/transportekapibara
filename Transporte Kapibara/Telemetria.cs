@@ -163,7 +163,7 @@ namespace Transporte_Kapibara
                     {
                         var b = new byte[64];
                         v.ReadArray(posicion, b, 0, b.Length);
-                        return Encoding.UTF8.GetString(b).Split('\0')[0];
+                        return new string(Encoding.UTF8.GetString(b).Split('\0')[0].Where(c => !char.IsControl(c) && c != '\uFFFD').ToArray());
                     }
 
                     bool enViaje = v.ReadBoolean(4300);
@@ -191,6 +191,7 @@ namespace Transporte_Kapibara
 
                 // Incluye a los que se agreguen al importar un CSV; conectados primero
                 var nombres = _todosConductores.Select(c => c.Conductor)
+                    .Concat(elegidos[0] == "" ? [] : new[] { elegidos[0] })
                     .Distinct(StringComparer.OrdinalIgnoreCase)
                     .OrderByDescending(n => Estado(n) != null).ThenBy(n => n).ToList();
                 string nuevoOrden = string.Join("|", nombres);
@@ -229,6 +230,7 @@ namespace Transporte_Kapibara
             {
                 if (ocupado) return;
                 ocupado = true;
+                string fallo = "";
                 try
                 {
                     // Solo se envía mientras el juego está conectado
@@ -240,7 +242,8 @@ namespace Transporte_Kapibara
                         };
                         envio.Headers.Add("Prefer", "resolution=merge-duplicates");
                         using var enviado = await http.SendAsync(envio);
-                        enviado.EnsureSuccessStatusCode();
+                        if (!enviado.IsSuccessStatusCode)
+                            fallo = $"  ·  No se pudo enviar ({(int)enviado.StatusCode}): {await enviado.Content.ReadAsStringAsync()}";
                     }
 
                     using var respuesta = await http.GetAsync(TeleUrl + "?select=*");
@@ -262,7 +265,8 @@ namespace Transporte_Kapibara
                     estadoOnline.Text = $"Sin conexión online: {ex.Message}";
                 }
                 finally { ocupado = false; }
-                estadoOnline.Text += $"  ·  Tu PC: {motivo}";
+                estadoOnline.Text += $"  ·  Tu PC: {motivo}" + (elegidos[0] == "" ? "" : $" como {elegidos[0]}") + fallo;
+                estadoOnline.TextWrapping = TextWrapping.Wrap;
                 Pintar();
             }
 

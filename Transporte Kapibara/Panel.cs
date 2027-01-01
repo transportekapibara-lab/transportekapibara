@@ -13,7 +13,7 @@ namespace Transporte_Kapibara
     // Cabecera nueva, menú Gestión, "manejando", meta del mes y podio
     public partial class MainWindow
     {
-        private const double MetaKmMensual = 500000; // cambiá acá la meta del mes
+        private const double MetaKmMensual = 600000; // cambiá acá la meta del mes
         private readonly Dictionary<string, TeleDatos> _teleOnline = new(StringComparer.OrdinalIgnoreCase);
 
         private Button PanelBoton(string texto, string? fondo = null)
@@ -49,6 +49,7 @@ namespace Transporte_Kapibara
 
         private void AgregarPanelNuevo()
         {
+            AgregarCsvOnline();
             // Los botones originales se ocultan y el menú usa sus mismas acciones
             var originales = Botones(this).ToList();
             Button? Buscar(string texto) => originales.FirstOrDefault(b => b.Content as string == texto);
@@ -238,7 +239,7 @@ namespace Transporte_Kapibara
                 return new Border
                 {
                     Child = fila,
-                    Background = TeleColor(i == 0 ? "#2A210B" : "#0C1322"),
+                    Background = TeleColor(new[] { "#2A210B", "#1F2A3D", "#2E1D10" }[i]),
                     CornerRadius = new CornerRadius(12),
                     Padding = new Thickness(10, 4, 10, 4),
                     Margin = new Thickness(0, 0, 8, 0)
