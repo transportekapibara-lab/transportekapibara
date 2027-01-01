@@ -94,7 +94,7 @@ namespace Transporte_Kapibara
                 _velocidad = TeleTexto(_detalle, 44);
                 _maxima = TeleTexto(_detalle, 13, "#94A3B8");
                 _aviso = TeleTexto(cuerpo, 13, "#94A3B8");
-                _aviso.Text = "Esperando el juego (ETS2/ATS con scs-telemetry.dll)...";
+                _aviso.Text = "Esperando el juego (ETS2/ATS con el plugin de TrucksBook)...";
             }
 
             public void Foto(string ruta)
@@ -153,10 +153,16 @@ namespace Transporte_Kapibara
             {
                 try
                 {
-                    using var mapa = MemoryMappedFile.OpenExisting(@"Local\SCSTelemetry", MemoryMappedFileRights.Read);
+                    // Primero el plugin de TrucksBook (mismo formato); si no, scs-telemetry
+                    MemoryMappedFile Abrir()
+                    {
+                        try { return MemoryMappedFile.OpenExisting(@"Local\TBTelemetry", MemoryMappedFileRights.Read); }
+                        catch (FileNotFoundException) { return MemoryMappedFile.OpenExisting(@"Local\SCSTelemetry", MemoryMappedFileRights.Read); }
+                    }
+                    using var mapa = Abrir();
                     using var v = mapa.CreateViewAccessor(0, 0, MemoryMappedFileAccess.Read);
                     if (!v.ReadBoolean(0)) { motivo = "el juego está abierto pero la telemetría no está activa"; return null; }
-                    if (v.ReadUInt32(40) < 10) { motivo = "scs-telemetry.dll es una versión vieja"; return null; }
+                    if (v.ReadUInt32(40) < 10) { motivo = "el plugin de telemetría es una versión vieja"; return null; }
                     motivo = elegidos[0] == "" ? "iniciá sesión con tu usuario para que te vean" : "juego detectado, enviando datos";
 
                     string Leer(int posicion)
@@ -176,7 +182,7 @@ namespace Transporte_Kapibara
                     return new TeleDatos(elegidos[0], $"{Leer(2364)} {Leer(2492)}", origen, destino,
                         enViaje ? Leer(2620) : "", (int)(v.ReadSingle(1060) / 1000), (int)kmh, (int)maxima);
                 }
-                catch (FileNotFoundException) { motivo = "no se detecta el juego o falta scs-telemetry.dll"; return null; }
+                catch (FileNotFoundException) { motivo = "no se detecta el juego o falta el plugin de TrucksBook"; return null; }
                 catch (Exception ex) { motivo = $"no se pudo leer el juego: {ex.Message}"; return null; } // p. ej. juego como administrador
             }
 
